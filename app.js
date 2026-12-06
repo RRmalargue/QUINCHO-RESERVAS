@@ -1995,7 +1995,9 @@ function openAdminBookingForm(dateStr) {
   collapsible.classList.remove("hidden");
   
   // Hacer scroll suave hacia el formulario para pantallas móviles
-  collapsible.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setTimeout(() => {
+    collapsible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
 }
 
 // Importar reservas desde un archivo JSON local y subirlas a Supabase si aplica
@@ -2141,7 +2143,9 @@ function editBookingAdmin(date, slot) {
   if (collapsible) {
     collapsible.classList.remove("hidden");
     // Desplazar la pantalla suavemente hacia el formulario
-    collapsible.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setTimeout(() => {
+      collapsible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   }
 }
 

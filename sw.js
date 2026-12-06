@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quincho-cache-v30';
+const CACHE_NAME = 'quincho-cache-v31';
 const ASSETS = [
   './',
   './index.html',
