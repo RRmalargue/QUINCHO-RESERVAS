@@ -1248,9 +1248,9 @@ h1, h2, h3, h4 {
 
 /* Formulario Desplegable de Reserva Admin */
 .admin-booking-fields-collapsible {
-  transition: all 0.35s ease;
-  overflow: hidden;
-  max-height: 2000px;
+  transition: opacity 0.3s ease;
+  overflow: visible;
+  max-height: none;
   opacity: 1;
 }
 
