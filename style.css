@@ -1250,7 +1250,7 @@ h1, h2, h3, h4 {
 .admin-booking-fields-collapsible {
   transition: all 0.35s ease;
   overflow: hidden;
-  max-height: 800px;
+  max-height: 2000px;
   opacity: 1;
 }
 
