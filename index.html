@@ -249,6 +249,14 @@
             <i class="fa-solid fa-location-arrow"></i> Ir al Quincho
           </a>
         </div>
+
+        <!-- Imagen de ruta para llegar al Quincho -->
+        <div style="margin-top: 20px; text-align: center;">
+          <p class="text-secondary text-sm" style="margin-bottom: 10px;">
+            <i class="fa-solid fa-route" style="color: var(--accent);"></i> Referencia visual del recorrido para llegar:
+          </p>
+          <img src="./assets/ir-quincho.png" alt="Cómo llegar al Quincho" style="width: 100%; max-width: 480px; height: auto; border-radius: var(--border-radius); border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
+        </div>
       </div>
     </section>
 
@@ -445,17 +453,19 @@
           <h4 id="admin-booking-fields-title" style="margin-bottom: 12px; color: var(--accent);"><i class="fa-solid fa-edit"></i> Registrar Nueva Reserva</h4>
           
           <form id="admin-reserve-form" onsubmit="handleAdminManualBooking(event)">
-            <!-- Guardamos la fecha seleccionada en un input oculto -->
-            <input type="hidden" id="admin-date">
-            
             <div class="grid-form-fields">
               <div class="form-group">
-                <label for="admin-slot">Turno</label>
+                <label for="admin-date">Fecha de la Reserva</label>
+                <input type="date" id="admin-date" class="form-control" required onchange="onAdminDateChange()">
+              </div>
+              <div class="form-group">
+                <label for="admin-slot">Turno Disponible</label>
                 <select id="admin-slot" class="form-control" required>
                   <option value="day">Turno Día (10:00 - 19:00)</option>
                   <option value="night">Turno Noche (20:30 - 04:30)</option>
                 </select>
               </div>
+              <div id="admin-availability-msg" class="col-span-2-desktop hidden" style="font-size: 12.5px; padding: 8px 12px; border-radius: 6px; margin-bottom: 4px;"></div>
               <div class="form-group">
                 <label for="admin-name">Nombre del Cliente</label>
                 <input type="text" id="admin-name" required placeholder="Ej: Pedro Gómez" class="form-control">

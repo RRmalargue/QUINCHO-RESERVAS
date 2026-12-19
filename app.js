@@ -1261,6 +1261,11 @@ async function handleAdminManualBooking(event) {
   const depositVal = parseInt(document.getElementById("admin-deposit").value) || 0;
   const notesVal = document.getElementById("admin-notes").value.trim();
 
+  if (!date || !slot) {
+    alert("No hay turnos disponibles en esta fecha. Por favor elige otro día.");
+    return;
+  }
+
   // Validar si ya está ocupado (excluyendo el registro que estamos editando si aplica)
   const exists = bookings.some(b => 
     b.date === date && 
@@ -1268,7 +1273,8 @@ async function handleAdminManualBooking(event) {
     !(isEditMode && editOriginalDate === date && editOriginalSlot === slot)
   );
   if (exists) {
-    alert("Este turno ya se encuentra reservado.");
+    alert("Este turno ya se encuentra reservado. Por favor elige otro horario o fecha.");
+    updateAdminSlotOptions(date);
     return;
   }
 
@@ -1981,14 +1987,31 @@ async function renderAdminCalendar() {
 
 // Desplegar campos para ingresar datos de la reserva
 function openAdminBookingForm(dateStr) {
+  // Asegurar modo creación limpio al tocar un día del calendario
+  isEditMode = false;
+  editOriginalDate = null;
+  editOriginalSlot = null;
+
+  const submitBtn = document.getElementById("admin-submit-btn");
+  if (submitBtn) submitBtn.innerText = "Confirmar Reserva";
+
+  const cancelBtn = document.getElementById("admin-cancel-edit-btn");
+  if (cancelBtn) cancelBtn.classList.add("hidden");
+
+  const deleteEditBtn = document.getElementById("admin-delete-edit-btn");
+  if (deleteEditBtn) deleteEditBtn.classList.add("hidden");
+
   const [year, month, day] = dateStr.split("-");
   const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
   
-  // Guardar la fecha en el input oculto
+  // Guardar la fecha en el input
   document.getElementById("admin-date").value = dateStr;
   
   // Actualizar el título de los campos de datos
   document.getElementById("admin-booking-fields-title").innerText = `Registrar reserva para el día ${day} de ${months[parseInt(month) - 1]} de ${year}`;
+
+  // Filtrar turnos disponibles para esa fecha
+  updateAdminSlotOptions(dateStr);
   
   // Mostrar el contenedor collapsible (remover clase hidden)
   const collapsible = document.getElementById("admin-booking-fields-collapsible");
@@ -1998,6 +2021,109 @@ function openAdminBookingForm(dateStr) {
   setTimeout(() => {
     collapsible.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 50);
+}
+
+// Al cambiar manualmente la fecha en el formulario de reserva/edición
+function onAdminDateChange() {
+  const newDate = document.getElementById("admin-date").value;
+  if (!newDate) return;
+
+  const [year, month, day] = newDate.split("-");
+  const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+  const titleEl = document.getElementById("admin-booking-fields-title");
+  if (titleEl && year && month && day) {
+    titleEl.innerText = isEditMode
+      ? `Modificar reserva (nueva fecha: ${day} de ${months[parseInt(month) - 1]} de ${year})`
+      : `Registrar reserva para el día ${day} de ${months[parseInt(month) - 1]} de ${year}`;
+  }
+
+  updateAdminSlotOptions(newDate);
+}
+
+// Mostrar solo los turnos libres en el selector #admin-slot y mostrar estado de disponibilidad
+function updateAdminSlotOptions(dateStr) {
+  const slotSelect = document.getElementById("admin-slot");
+  const msgEl = document.getElementById("admin-availability-msg");
+  const submitBtn = document.getElementById("admin-submit-btn");
+  if (!slotSelect) return;
+
+  const prevVal = slotSelect.value;
+
+  const isDayBooked = bookings.some(b =>
+    b.date === dateStr &&
+    b.slot === "day" &&
+    !(isEditMode && editOriginalDate === dateStr && editOriginalSlot === "day")
+  );
+  const isNightBooked = bookings.some(b =>
+    b.date === dateStr &&
+    b.slot === "night" &&
+    !(isEditMode && editOriginalDate === dateStr && editOriginalSlot === "night")
+  );
+
+  slotSelect.innerHTML = "";
+
+  if (!isDayBooked) {
+    const optDay = document.createElement("option");
+    optDay.value = "day";
+    optDay.textContent = "Turno Día (10:00 - 19:00)";
+    slotSelect.appendChild(optDay);
+  }
+
+  if (!isNightBooked) {
+    const optNight = document.createElement("option");
+    optNight.value = "night";
+    optNight.textContent = "Turno Noche (20:30 - 04:30)";
+    slotSelect.appendChild(optNight);
+  }
+
+  if (isDayBooked && isNightBooked) {
+    const optNone = document.createElement("option");
+    optNone.value = "";
+    optNone.disabled = true;
+    optNone.selected = true;
+    optNone.textContent = "Sin turnos disponibles este día";
+    slotSelect.appendChild(optNone);
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (msgEl) {
+      msgEl.className = "col-span-2-desktop";
+      msgEl.style.background = "rgba(239, 68, 68, 0.12)";
+      msgEl.style.border = "1px solid rgba(239, 68, 68, 0.35)";
+      msgEl.style.color = "#fca5a5";
+      msgEl.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Este día ya tiene ambos turnos (Día y Noche) ocupados. Elige otra fecha.`;
+      msgEl.classList.remove("hidden");
+    }
+  } else {
+    if (submitBtn) submitBtn.disabled = false;
+
+    // Mantener selección previa si sigue disponible
+    if (prevVal === "day" && !isDayBooked) {
+      slotSelect.value = "day";
+    } else if (prevVal === "night" && !isNightBooked) {
+      slotSelect.value = "night";
+    }
+
+    if (msgEl) {
+      msgEl.className = "col-span-2-desktop";
+      if (!isDayBooked && !isNightBooked) {
+        msgEl.style.background = "rgba(16, 185, 129, 0.12)";
+        msgEl.style.border = "1px solid rgba(16, 185, 129, 0.35)";
+        msgEl.style.color = "#6ee7b7";
+        msgEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Día y Noche disponibles en esta fecha.`;
+      } else if (isDayBooked) {
+        msgEl.style.background = "rgba(245, 158, 11, 0.12)";
+        msgEl.style.border = "1px solid rgba(245, 158, 11, 0.35)";
+        msgEl.style.color = "#fcd34d";
+        msgEl.innerHTML = `<i class="fa-solid fa-circle-info"></i> El Turno Día ya está alquilado. Solo disponible: <strong>Turno Noche</strong>.`;
+      } else {
+        msgEl.style.background = "rgba(245, 158, 11, 0.12)";
+        msgEl.style.border = "1px solid rgba(245, 158, 11, 0.35)";
+        msgEl.style.color = "#fcd34d";
+        msgEl.innerHTML = `<i class="fa-solid fa-circle-info"></i> El Turno Noche ya está alquilado. Solo disponible: <strong>Turno Día</strong>.`;
+      }
+      msgEl.classList.remove("hidden");
+    }
+  }
 }
 
 // Importar reservas desde un archivo JSON local y subirlas a Supabase si aplica
@@ -2107,6 +2233,7 @@ function editBookingAdmin(date, slot) {
 
   // Prefilar formulario
   document.getElementById("admin-date").value = date;
+  updateAdminSlotOptions(date);
   document.getElementById("admin-slot").value = slot;
   document.getElementById("admin-name").value = decName.replace('[GCal] ', '');
   document.getElementById("admin-phone").value = decPhone === 'GCal' ? '' : decPhone;
@@ -2157,7 +2284,13 @@ function cancelAdminEdit() {
 
   // Resetear textos y botones del formulario
   const submitBtn = document.getElementById("admin-submit-btn");
-  if (submitBtn) submitBtn.innerText = "Confirmar Reserva";
+  if (submitBtn) {
+    submitBtn.innerText = "Confirmar Reserva";
+    submitBtn.disabled = false;
+  }
+
+  const msgEl = document.getElementById("admin-availability-msg");
+  if (msgEl) msgEl.classList.add("hidden");
 
   const cancelBtn = document.getElementById("admin-cancel-edit-btn");
   if (cancelBtn) cancelBtn.classList.add("hidden");
